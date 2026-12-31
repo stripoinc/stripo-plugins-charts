@@ -6,6 +6,13 @@ replicaCount: 1
 
 DeadlineSeconds: 120
 
+# /tmp and /temp as emptyDir volumes on the node disk (not in memory): the places the service writes to,
+# so the container can run with a read-only root file system. Exceeding sizeLimit (each of them) evicts
+# the pod; an empty sizeLimit means no limit.
+tmpVolume:
+  enabled: true
+  sizeLimit: 4Gi
+
 image:
   repository: stripo/stripo-plugin-documents-service
   pullPolicy: IfNotPresent

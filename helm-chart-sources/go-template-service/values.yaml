@@ -5,6 +5,10 @@ replicaCount: 1
 
 DeadlineSeconds: 60
 
+# Seconds between SIGTERM and SIGKILL. Not set: the Kubernetes default (30) applies.
+# Set it above the shutdown budget of the service, e.g. 45 for browser-pool-service (30s budget).
+terminationGracePeriodSeconds:
+
 image:
   repository: stripo/go-template-service
   pullPolicy: IfNotPresent
