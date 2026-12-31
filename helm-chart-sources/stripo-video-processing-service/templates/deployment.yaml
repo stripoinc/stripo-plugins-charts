@@ -125,12 +125,19 @@ spec:
           {{- end }}
           lifecycle:
             preStop:
+              {{- /* The sleep action is done by the kubelet (Kubernetes 1.30+), so it also works in an image
+                     that has no shell and no sleep binary. Older clusters keep the exec hook. */}}
+              {{- if semverCompare ">=1.30-0" .Capabilities.KubeVersion.Version }}
+              sleep:
+                seconds: 5
+              {{- else }}
               exec:
-                command: ["sleep", "5"]  
+                command: ["sleep", "5"]
+              {{- end }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
 
-          {{- if or .Values.configmap.enabled .Values.dumpCollectorEnable }}
+          {{- if or .Values.configmap.enabled .Values.dumpCollectorEnable .Values.tmpVolume.enabled }}
           volumeMounts:
             {{- if .Values.configmap.enabled }}
             - name: properties
@@ -139,6 +146,10 @@ spec:
             {{- if .Values.dumpCollectorEnable }}
             - name: dumps
               mountPath: /dumps
+            {{- end }}
+            {{- if .Values.tmpVolume.enabled }}
+            - name: tmp
+              mountPath: /tmp
             {{- end }}
           {{- end }} 
 
@@ -151,7 +162,7 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       
-      {{- if or .Values.configmap.enabled .Values.dumpCollectorEnable }}
+      {{- if or .Values.configmap.enabled .Values.dumpCollectorEnable .Values.tmpVolume.enabled }}
       volumes:
         {{- if .Values.configmap.enabled }}
         - name: properties
@@ -162,6 +173,13 @@ spec:
         - name: dumps
           hostPath:
             path: /dumps
+        {{- end }}
+        {{- if .Values.tmpVolume.enabled }}
+        - name: tmp
+          emptyDir:
+            {{- with .Values.tmpVolume.sizeLimit }}
+            sizeLimit: {{ . }}
+            {{- end }}
         {{- end }}
       {{- end }}    
 

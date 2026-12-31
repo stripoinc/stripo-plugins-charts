@@ -6,6 +6,20 @@ replicaCount: 1
 
 DeadlineSeconds: 120
 
+# Seconds between SIGTERM and SIGKILL. Covers shutdownTimeoutMs plus a margin to exit and flush the log.
+terminationGracePeriodSeconds: 45
+
+# SHUTDOWN_TIMEOUT_MS of the service, counted from SIGTERM: 5 s of draining + 30 s for the requests
+# in progress. Images that do not know the variable ignore it. Empty: the variable is not set.
+shutdownTimeoutMs: 35000
+
+# /tmp as an emptyDir volume on the node disk (not in memory): the only place the service writes to,
+# so the container can run with a read-only root file system. Exceeding sizeLimit evicts the pod;
+# an empty sizeLimit means no limit.
+tmpVolume:
+  enabled: true
+  sizeLimit: 4Gi
+
 image:
   repository: stripo/screenshot-service
   pullPolicy: IfNotPresent

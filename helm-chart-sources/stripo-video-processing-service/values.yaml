@@ -8,6 +8,13 @@ replicaCount: 1
 DeadlineSeconds: 600
 terminationGracePeriodSeconds: 360
 
+# /tmp as emptyDir volumes on the node disk (not in memory): the places the service writes to,
+# so the container can run with a read-only root file system. Exceeding sizeLimit evicts
+# the pod; an empty sizeLimit means no limit.
+tmpVolume:
+  enabled: true
+  sizeLimit: 1536Mi
+
 image:
   repository: stripo/stripo-video-processing-service
   pullPolicy: IfNotPresent

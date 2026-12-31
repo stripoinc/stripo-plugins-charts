@@ -26,6 +26,9 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       serviceAccountName: {{ include "screenshot-service.serviceAccountName" . }}
+      {{- with .Values.terminationGracePeriodSeconds }}
+      terminationGracePeriodSeconds: {{ . }}
+      {{- end }}
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
       containers:
@@ -42,6 +45,11 @@ spec:
               value: {{ .Values.settings.profile }}
             - name: PROFILE
               value: {{ .Values.settings.profile }}
+            {{- end }}
+            {{- /* Before .Values.env: an entry of the same name there takes precedence. */}}
+            {{- with .Values.shutdownTimeoutMs }}
+            - name: SHUTDOWN_TIMEOUT_MS
+              value: {{ . | quote }}
             {{- end }}
             {{- if .Values.env }}
             {{- toYaml .Values.env | nindent 12 }}
@@ -86,11 +94,17 @@ spec:
           {{- end }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
-          {{- if .Values.configmap.enabled }}
+          {{- if or .Values.configmap.enabled .Values.tmpVolume.enabled }}
           volumeMounts:
+            {{- if .Values.configmap.enabled }}
             - name: properties
               mountPath: /usr/src/app/config/
-          {{- end }}             
+            {{- end }}
+            {{- if .Values.tmpVolume.enabled }}
+            - name: tmp
+              mountPath: /tmp
+            {{- end }}
+          {{- end }}
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}
@@ -99,12 +113,21 @@ spec:
       affinity:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- if .Values.configmap.enabled }}
+      {{- if or .Values.configmap.enabled .Values.tmpVolume.enabled }}
       volumes:
+        {{- if .Values.configmap.enabled }}
         - name: properties
           configMap:
             name: {{ include "screenshot-service.fullname" . }}
-      {{- end }}         
+        {{- end }}
+        {{- if .Values.tmpVolume.enabled }}
+        - name: tmp
+          emptyDir:
+            {{- with .Values.tmpVolume.sizeLimit }}
+            sizeLimit: {{ . }}
+            {{- end }}
+        {{- end }}
+      {{- end }}
       {{- with .Values.tolerations }}
       tolerations:
         {{- toYaml . | nindent 8 }}
